@@ -140,7 +140,7 @@ input[type=password]:focus,input[type=text]:focus{border-color:var(--accent)}
     <button id="saveBtn" class="primary">Save key</button>
     <button id="backBtn" class="secondary" hidden>Back to chat</button>
     <p id="setupErr" class="err" hidden></p>
-    <p class="fine">The key stays in this browser on this phone. It is sent only to openrouter.ai, never to any other site, and it is never logged. The free Nemotron model is rate limited; if it says busy, wait a minute.</p>
+    <p class="fine">The key stays in this browser on this phone. It is sent only to openrouter.ai, never to any other site, and it is never logged. The free model allows 50 messages a day, more if you add credit. If it says busy, wait a minute.</p>
   </section>
 
   <main id="chat" class="chat" hidden>
@@ -317,7 +317,7 @@ input[type=password]:focus,input[type=text]:focus{border-color:var(--accent)}
       return ['The free model is not available right now.', 'Wait a minute and tap Send again. It is a free model, so it gets busy.'];
     }
     if(status === 429){
-      return ['The free model is busy right now.', 'Free models are rate limited. Wait about a minute and tap Send again.'];
+      return ['The free model is busy right now.', 'Free models allow 50 messages a day. Wait a minute and tap Send again; if it keeps saying busy, come back tomorrow.'];
     }
     if(status === 400){
       return ['OpenRouter did not accept the request.', detail ? detail.slice(0, 220) : 'Try a shorter question, or turn Thinking off.'];
