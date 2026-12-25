@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://integrate.api.nvidia.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://openrouter.ai; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0b1220">
 <title>Nemotron 3 Ultra</title>
 <style>
@@ -131,16 +131,16 @@ input[type=password]:focus,input[type=text]:focus{border-color:var(--accent)}
     <h1>Talk to Nemotron 3 Ultra</h1>
     <p class="lead">NVIDIA's biggest open model, with your own free key.</p>
     <ol class="steps">
-      <li>Tap <a href="https://build.nvidia.com/nvidia/nemotron-3-ultra-550b-a55b" target="_blank" rel="noopener">Get a key</a> and sign in. It is free, no card.</li>
-      <li>Tap <b>Get API Key</b> and copy it. It starts with <code>nvapi-</code>.</li>
+      <li>Tap <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">Get a key</a> and sign in with Google. It is free, no card.</li>
+      <li>Tap <b>Create Key</b> and copy it. It starts with <code>sk-or-</code>.</li>
       <li>Paste it here and tap Save.</li>
     </ol>
-    <label class="field-label" for="keyInput">Your NVIDIA key</label>
-    <input id="keyInput" type="password" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="nvapi-...">
+    <label class="field-label" for="keyInput">Your OpenRouter key</label>
+    <input id="keyInput" type="password" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="sk-or-...">
     <button id="saveBtn" class="primary">Save key</button>
     <button id="backBtn" class="secondary" hidden>Back to chat</button>
     <p id="setupErr" class="err" hidden></p>
-    <p class="fine">The key stays in this browser on this phone. It is sent only to integrate.api.nvidia.com, never to any other site, and it is never logged.</p>
+    <p class="fine">The key stays in this browser on this phone. It is sent only to openrouter.ai, never to any other site, and it is never logged. The free Nemotron model is rate limited; if it says busy, wait a minute.</p>
   </section>
 
   <main id="chat" class="chat" hidden>
@@ -163,8 +163,9 @@ input[type=password]:focus,input[type=text]:focus{border-color:var(--accent)}
 <script>
 (function(){
   'use strict';
-  var API = 'https://integrate.api.nvidia.com/v1/chat/completions';
-  var MODEL = 'nvidia/nemotron-3-ultra-550b-a55b';
+  var API = 'https://openrouter.ai/api/v1/chat/completions';
+  var MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
+  var REFERER = 'https://nabilkhaled-design.github.io/nabil-app-nemotron/';
   var K_KEY = 'nemotron3_key';
   var K_THINK = 'nemotron3_think';
 
@@ -183,7 +184,7 @@ input[type=password]:focus,input[type=text]:focus{border-color:var(--accent)}
     $('keyBtn').hidden = true;
     var k = getKey();
     $('keyInput').value = '';
-    $('keyInput').placeholder = k ? 'Saved key. Paste a new one to replace it.' : 'nvapi-...';
+    $('keyInput').placeholder = k ? 'Saved key. Paste a new one to replace it.' : 'sk-or-...';
     $('setupErr').hidden = true;
     $('backBtn').hidden = !k;
     if(k){ $('saveBtn').textContent = 'Replace key'; } else { $('saveBtn').textContent = 'Save key'; }
@@ -202,11 +203,11 @@ input[type=password]:focus,input[type=text]:focus{border-color:var(--accent)}
   function saveKey(){
     var v = ($('keyInput').value || '').trim();
     if(!v){
-      showErr('Paste your key first. Copy it from build.nvidia.com with the copy button.');
+      showErr('Paste your key first. Copy it from openrouter.ai/keys with the copy button.');
       return;
     }
-    if(!/^nvapi-/.test(v)){
-      showErr('That does not look like an NVIDIA key. It starts with nvapi-. Copy the whole key and paste it again.');
+    if(!/^sk-or-/.test(v)){
+      showErr('That does not look like an OpenRouter key. It starts with sk-or-. Copy the whole key and paste it again.');
       return;
     }
     try { localStorage.setItem(K_KEY, v); } catch(e){
@@ -307,22 +308,22 @@ input[type=password]:focus,input[type=text]:focus{border-color:var(--accent)}
     var detail = errFromBody(raw);
     var low = (detail || '').toLowerCase();
     if(status === 401 || status === 403){
-      return ['Your key was refused.', 'Open Key at the top, paste the key again from build.nvidia.com, and tap Save. Make sure you copied the whole key.'];
+      return ['Your key was refused.', 'Open Key at the top, paste the key again from openrouter.ai/keys, and tap Save. Make sure you copied the whole key.'];
     }
     if(status === 402 || low.indexOf('credit') >= 0 || low.indexOf('quota') >= 0 || low.indexOf('limit') >= 0 && low.indexOf('rate') < 0){
-      return ['This key has no credit left.', 'Open build.nvidia.com, check your key is active, and try again later.'];
+      return ['This key cannot run the model.', 'Check on openrouter.ai/keys that the key is active. This model is free, so it should not need credit.'];
     }
     if(status === 404){
-      return ['The model was not found for your key.', 'Check on build.nvidia.com that your account can use Nemotron 3 Ultra, then try again.'];
+      return ['The free model is not available right now.', 'Wait a minute and tap Send again. It is a free model, so it gets busy.'];
     }
     if(status === 429){
-      return ['Too many requests right now.', 'Wait about a minute and tap Send again.'];
+      return ['The free model is busy right now.', 'Free models are rate limited. Wait about a minute and tap Send again.'];
     }
     if(status === 400){
-      return ['NVIDIA did not accept the request.', detail ? detail.slice(0, 220) : 'Try a shorter question, or turn Thinking off.'];
+      return ['OpenRouter did not accept the request.', detail ? detail.slice(0, 220) : 'Try a shorter question, or turn Thinking off.'];
     }
     if(status >= 500){
-      return ['NVIDIA had a problem on its side.', 'Wait a moment and tap Send again.'];
+      return ['OpenRouter had a problem on its side.', 'Wait a moment and tap Send again.'];
     }
     return ['The request failed.', detail ? detail.slice(0, 220) : 'Try again in a moment.'];
   }
@@ -337,7 +338,7 @@ input[type=password]:focus,input[type=text]:focus{border-color:var(--accent)}
       stream: true
     };
     if(withThinking && !dropThinkingField){
-      body.chat_template_kwargs = { enable_thinking: true };
+      body.reasoning = { enabled: true };
     }
     return body;
   }
@@ -348,7 +349,9 @@ input[type=password]:focus,input[type=text]:focus{border-color:var(--accent)}
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'text/event-stream',
-        'Authorization': 'Bearer ' + key
+        'Authorization': 'Bearer ' + key,
+        'HTTP-Referer': REFERER,
+        'X-Title': 'Nemotron 3 Ultra'
       },
       body: JSON.stringify(body),
       signal: ctrl.signal
@@ -370,7 +373,7 @@ input[type=password]:focus,input[type=text]:focus{border-color:var(--accent)}
     if(ct.indexOf('application/json') >= 0){
       var j = await res.json();
       var m = j.choices && j.choices[0] && (j.choices[0].message || j.choices[0].delta) || {};
-      reasoning = m.reasoning_content || '';
+      reasoning = m.reasoning_content || m.reasoning || '';
       answer = m.content || '';
       render();
     } else {
@@ -394,6 +397,7 @@ input[type=password]:focus,input[type=text]:focus{border-color:var(--accent)}
           var d = ch && (ch.delta || ch.message);
           if(!d) continue;
           if(d.reasoning_content) reasoning += d.reasoning_content;
+          else if(d.reasoning) reasoning += d.reasoning;
           if(d.content) answer += d.content;
           render();
         }
@@ -420,13 +424,13 @@ input[type=password]:focus,input[type=text]:focus{border-color:var(--accent)}
           bot.bubble.textContent = '(stopped)';
           return;
         }
-        fail(bot, "Couldn't reach NVIDIA.", 'Check your internet connection, then tap Send again.');
+        fail(bot, "Couldn't reach OpenRouter.", 'Check your internet connection, then tap Send again.');
         return;
       }
 
       if(!res.ok){
         var raw = await res.text();
-        if(res.status === 400 && !dropThinkingField && /chat_template_kwargs|enable_thinking/i.test(raw)){
+        if(res.status === 400 && !dropThinkingField && /reasoning/i.test(raw)){
           // The API rejected the thinking flag: resend once without it.
           bot.wrap.remove();
           ctrl = null;
